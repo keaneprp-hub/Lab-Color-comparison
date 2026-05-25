@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIE L*a*b* Color Explorer — DIJ Color Calibration Pre-Work</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #0f1117;
+    color: #e0e0e0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1a1d2e 0%, #0f1117 100%);
+    border-bottom: 1px solid #2a2d3a;
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+  header h1 span { color: #6c8aff; }
+  header .badge {
+    background: #6c8aff22;
+    color: #6c8aff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid #6c8aff44;
+  }
+
+  .main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 30px 40px;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 30px;
+  }
+
+  /* ---- LEFT PANEL: Controls ---- */
+  .controls {
+    background: #1a1d2e;
+    border-radius: 16px;
+    padding: 28px;
+    border: 1px solid #2a2d3a;
+    position: sticky;
+    top: 20px;
+    align-self: start;
+  }
+  .controls h2 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls h2::before {
+    content: '';
+    width: 4px;
+    height: 18px;
+    background: #6c8aff;
+    border-radius: 2px;
+  }
+
+  .slider-group {
+    margin-bottom: 22px;
+  }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .slider-label .name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #b0b0b0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .slider-label .desc {
+    font-size: 11px;
+    color: #666;
+  }
+  .slider-value {
+    font-size: 28px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 6px;
+  }
+  .slider-value.l-val { color: #e0e0e0; }
+  .slider-value.a-val { color: #ff6b8a; }
+  .slider-value.b-val { color: #ffc857; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  #sliderL { background: linear-gradient(to right, #000, #fff); }
+  #sliderL::-webkit-slider-thumb { background: #888; }
+  #sliderA { background: linear-gradient(to right, #00a86b, #888, #ff2255); }
+  #sliderA::-webkit-slider-thumb { background: #ff6b8a; }
+  #sliderB { background: linear-gradient(to right, #2266ff, #888, #ffcc00); }
+  #sliderB::-webkit-slider-thumb { background: #ffc857; }
+
+  .divider {
+    height: 1px;
+    background: #2a2d3a;
+    margin: 22px 0;
+  }
+
+  /* Computed values */
+  .computed {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .computed-item {
+    background: #12141f;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .computed-item .label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .computed-item .value {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    font-family: 'Inter', monospace;
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .preset-btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid #2a2d3a;
+    background: #12141f;
+    color: #b0b0b0;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .preset-btn:hover {
+    background: #6c8aff22;
+    border-color: #6c8aff;
+    color: #fff;
+  }
+
+  /* ---- RIGHT PANEL: Preview ---- */
+  .preview-area {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .color-hero {
+    background: #1a1d2e;
+    border-radius: 16px;
+    padding: 30px;
+    border: 1px solid #2a2d3a;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .swatch-main {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 20px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    transition: background-color 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-height: 280px;
+  }
+  .swatch-main .inner-text {
+    font-size: 48px;
+    font-weight: 800;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    transition: color 0.15s;
+  }
+
+  .color-info {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .color-info h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .info-chip {
+    background: #12141f;
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .info-chip .lbl {
+    font-size: 10px;
+    font-weight: 600;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .info-chip .val {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .color-desc {
+    font-size: 13px;
+    color: #888;
+    line-height: 1.5;
+    background: #12141f;
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  /* Artwork demo */
+  .artwork-section {
+    background: #1a1d2e;
+    border-radius: 16px;
+    padding: 28px;
+    border: 1px solid #2a2d3a;
+  }
+  .artwork-section h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .artwork-section h3::before {
+    content: '';
+    width: 4px;
+    height: 16px;
+    background: #ffc857;
+    border-radius: 2px;
+  }
+
+  .artwork-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .artwork-card {
+    background: #f5f5f5;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .artwork-card .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #333;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Toy car artwork */
+  .toy-car {
+    width: 160px;
+    height: 90px;
+    position: relative;
+  }
+  .car-body {
+    position: absolute;
+    width: 140px;
+    height: 44px;
+    border-radius: 8px 30px 4px 4px;
+    top: 12px;
+    left: 10px;
+    transition: background-color 0.15s;
+  }
+  .car-roof {
+    position: absolute;
+    width: 70px;
+    height: 30px;
+    border-radius: 12px 12px 0 0;
+    top: -14px;
+    left: 42px;
+    transition: background-color 0.15s;
+  }
+  .car-window {
+    position: absolute;
+    width: 56px;
+    height: 20px;
+    background: rgba(255,255,255,0.5);
+    border-radius: 8px 8px 0 0;
+    top: -8px;
+    left: 49px;
+  }
+  .car-wheel {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    background: #222;
+    border-radius: 50%;
+    bottom: -6px;
+    border: 3px solid #444;
+  }
+  .car-wheel.left { left: 20px; }
+  .car-wheel.right { right: 12px; }
+  .car-stripe {
+    position: absolute;
+    width: 100px;
+    height: 4px;
+    background: rgba(255,255,255,0.3);
+    top: 26px;
+    left: 25px;
+    border-radius: 2px;
+  }
+
+  /* Doll dress artwork */
+  .doll-figure {
+    width: 100px;
+    height: 140px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .doll-head {
+    width: 36px;
+    height: 36px;
+    background: #f4c7a0;
+    border-radius: 50%;
+    z-index: 2;
+  }
+  .doll-hair {
+    position: absolute;
+    width: 42px;
+    height: 24px;
+    background: #5a3825;
+    border-radius: 20px 20px 0 0;
+    top: -2px;
+    z-index: 3;
+  }
+  .doll-dress-top {
+    width: 44px;
+    height: 30px;
+    border-radius: 4px 4px 0 0;
+    margin-top: -2px;
+    transition: background-color 0.15s;
+  }
+  .doll-dress-skirt {
+    width: 0;
+    height: 0;
+    border-left: 38px solid transparent;
+    border-right: 38px solid transparent;
+    border-top-width: 55px;
+    border-top-style: solid;
+    transition: border-top-color 0.15s;
+  }
+  .doll-legs {
+    display: flex;
+    gap: 10px;
+    margin-top: -2px;
+  }
+  .doll-leg {
+    width: 8px;
+    height: 20px;
+    background: #f4c7a0;
+    border-radius: 0 0 4px 4px;
+  }
+
+  /* Package box */
+  .package-box {
+    width: 120px;
+    height: 100px;
+    position: relative;
+  }
+  .box-front {
+    position: absolute;
+    width: 100px;
+    height: 80px;
+    border-radius: 4px;
+    bottom: 0;
+    left: 0;
+    transition: background-color 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .box-logo {
+    font-size: 14px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 2px;
+  }
+  .box-top {
+    position: absolute;
+    width: 100px;
+    height: 20px;
+    bottom: 80px;
+    left: 0;
+    transform: skewX(-30deg);
+    transform-origin: bottom left;
+    transition: background-color 0.15s;
+  }
+  .box-side {
+    position: absolute;
+    width: 25px;
+    height: 80px;
+    bottom: 0;
+    right: 0;
+    transform: skewY(-30deg);
+    transform-origin: bottom left;
+    transition: background-color 0.15s;
+  }
+
+  .artwork-label {
+    font-size: 11px;
+    color: #555;
+    font-weight: 500;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* Delta E comparison */
+  .delta-section {
+    background: #1a1d2e;
+    border-radius: 16px;
+    padding: 28px;
+    border: 1px solid #2a2d3a;
+  }
+  .delta-section h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .delta-section h3::before {
+    content: '';
+    width: 4px;
+    height: 16px;
+    background: #ff6b8a;
+    border-radius: 2px;
+  }
+  .delta-subtitle {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 18px;
+  }
+
+  .delta-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+  }
+  .delta-card {
+    background: #12141f;
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .delta-card .de-value {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .delta-swatches {
+    display: flex;
+    gap: 3px;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .delta-swatches .sw {
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    transition: background-color 0.15s;
+  }
+  .delta-card .verdict {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+  .verdict.pass { background: #2e7d3222; color: #66bb6a; }
+  .verdict.warn { background: #e6510022; color: #ffa726; }
+  .verdict.fail { background: #c6282822; color: #ef5350; }
+
+  /* ---- ΔE Calculator ---- */
+  .calc-section {
+    background: #1a1d2e;
+    border-radius: 16px;
+    padding: 28px;
+    border: 1px solid #2a2d3a;
+  }
+  .calc-section h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .calc-section h3::before {
+    content: '';
+    width: 4px;
+    height: 16px;
+    background: #6c8aff;
+    border-radius: 2px;
+  }
+  .calc-subtitle {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 20px;
+  }
+
+  .calc-layout {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .calc-color-panel {
+    background: #12141f;
+    border-radius: 12px;
+    padding: 18px;
+    border: 2px solid #2a2d3a;
+    transition: border-color 0.2s;
+  }
+  .calc-color-panel.ref-panel { border-color: #6c8aff44; }
+  .calc-color-panel.test-panel { border-color: #ffc85744; }
+
+  .calc-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .calc-panel-tag {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+  .calc-panel-tag.ref { background: #6c8aff22; color: #6c8aff; }
+  .calc-panel-tag.test { background: #ffc85722; color: #ffc857; }
+
+  .calc-grab-btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 5px;
+    border: 1px solid #2a2d3a;
+    background: #1a1d2e;
+    color: #888;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .calc-grab-btn:hover {
+    background: #6c8aff22;
+    border-color: #6c8aff;
+    color: #fff;
+  }
+
+  .calc-swatch {
+    width: 100%;
+    height: 80px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    transition: background-color 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .calc-swatch-label {
+    font-size: 13px;
+    font-weight: 700;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+
+  .calc-input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .calc-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .calc-input-group label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .calc-input-group input[type="number"] {
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    background: #1a1d2e;
+    border: 1px solid #2a2d3a;
+    border-radius: 6px;
+    padding: 8px 10px;
+    width: 100%;
+    text-align: center;
+    outline: none;
+    -moz-appearance: textfield;
+    transition: border-color 0.15s;
+  }
+  .calc-input-group input[type="number"]::-webkit-inner-spin-button,
+  .calc-input-group input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .calc-input-group input[type="number"]:focus {
+    border-color: #6c8aff;
+  }
+
+  .calc-color-values {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .calc-cv {
+    background: #0f1117;
+    border-radius: 5px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .calc-cv .cv-lbl {
+    font-size: 9px;
+    color: #555;
+    text-transform: uppercase;
+  }
+  .calc-cv .cv-val {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ccc;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Center result */
+  .calc-result-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-top: 40px;
+    min-width: 180px;
+  }
+  .calc-de-big {
+    font-size: 52px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    margin-bottom: 4px;
+    transition: color 0.2s;
+  }
+  .calc-de-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #888;
+    margin-bottom: 16px;
+  }
+  .calc-verdict-big {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 6px 16px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+  }
+
+  .calc-breakdown {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .calc-breakdown-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .calc-breakdown-row .bd-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #888;
+    width: 28px;
+    text-align: right;
+  }
+  .calc-breakdown-row .bd-bar-track {
+    flex: 1;
+    height: 8px;
+    background: #0f1117;
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+  .calc-breakdown-row .bd-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease, background-color 0.2s;
+    min-width: 2px;
+  }
+  .calc-breakdown-row .bd-val {
+    font-size: 11px;
+    font-weight: 700;
+    color: #ccc;
+    width: 42px;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calc-compare-swatches {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .calc-compare-swatches .cmp-sw {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    transition: background-color 0.15s;
+    position: relative;
+  }
+  .calc-compare-swatches .cmp-sw .cmp-tag {
+    position: absolute;
+    bottom: 4px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+  .calc-vs {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #444;
+  }
+
+  .calc-preset-scenarios {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid #2a2d3a;
+  }
+  .calc-preset-scenarios .cps-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .calc-scenario-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .calc-scenario-btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid #2a2d3a;
+    background: #12141f;
+    color: #b0b0b0;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .calc-scenario-btn:hover {
+    background: #6c8aff22;
+    border-color: #6c8aff;
+    color: #fff;
+  }
+
+  @media (max-width: 900px) {
+    .calc-layout {
+      grid-template-columns: 1fr;
+    }
+    .calc-result-center {
+      padding-top: 10px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+    }
+  }
+
+  footer {
+    text-align: center;
+    padding: 30px;
+    color: #444;
+    font-size: 12px;
+  }
+
+  @media (max-width: 1100px) {
+    .main {
+      grid-template-columns: 1fr;
+      padding: 20px;
+    }
+    .controls { position: static; }
+    .artwork-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 700px) {
+    .artwork-grid { grid-template-columns: 1fr; }
+    .delta-grid { grid-template-columns: repeat(2, 1fr); }
+    .color-hero { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>CIE L*a*b*</span> Color Explorer</h1>
+  <div class="badge">DIJ Color Calibration — Pre-Work</div>
+</header>
+
+<div class="main">
+
+  <!-- LEFT: Controls -->
+  <div class="controls">
+    <h2>Adjust L*a*b* Values</h2>
+
+    <div class="slider-group">
+      <div class="slider-label">
+        <span class="name">L* — Lightness</span>
+        <span class="desc">0 = Black → 100 = White</span>
+      </div>
+      <div class="slider-value l-val" id="valL">65</div>
+      <input type="range" id="sliderL" min="0" max="100" value="65" step="1">
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-label">
+        <span class="name">a* — Green ↔ Red</span>
+        <span class="desc">−128 Green → +128 Red</span>
+      </div>
+      <div class="slider-value a-val" id="valA">+30</div>
+      <input type="range" id="sliderA" min="-128" max="127" value="30" step="1">
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-label">
+        <span class="name">b* — Blue ↔ Yellow</span>
+        <span class="desc">−128 Blue → +128 Yellow</span>
+      </div>
+      <div class="slider-value b-val" id="valB">+20</div>
+      <input type="range" id="sliderB" min="-128" max="127" value="20" step="1">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="computed">
+      <div class="computed-item">
+        <div class="label">RGB</div>
+        <div class="value" id="compRGB">—</div>
+      </div>
+      <div class="computed-item">
+        <div class="label">HEX</div>
+        <div class="value" id="compHEX">—</div>
+      </div>
+      <div class="computed-item">
+        <div class="label">CMYK (est.)</div>
+        <div class="value" id="compCMYK">—</div>
+      </div>
+      <div class="computed-item">
+        <div class="label">Chroma (C*)</div>
+        <div class="value" id="compChroma">—</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="slider-label"><span class="name">Quick Presets</span></div>
+    <div class="preset-row">
+      <button class="preset-btn" onclick="setLab(53,80,67)">Mattel Red</button>
+      <button class="preset-btn" onclick="setLab(97,-22,94)">Hot Wheels Yellow</button>
+      <button class="preset-btn" onclick="setLab(55,-50,30)">Green Pkg</button>
+      <button class="preset-btn" onclick="setLab(30,55,-30)">Barbie Pink</button>
+      <button class="preset-btn" onclick="setLab(75,0,0)">Neutral Gray</button>
+      <button class="preset-btn" onclick="setLab(90,5,85)">Orange</button>
+      <button class="preset-btn" onclick="setLab(45,10,-55)">Deep Blue</button>
+      <button class="preset-btn" onclick="setLab(25,0,0)">Dark Gray</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Preview -->
+  <div class="preview-area">
+
+    <!-- Big swatch + info -->
+    <div class="color-hero">
+      <div class="swatch-main" id="swatchMain">
+        <span class="inner-text" id="swatchText">Aa</span>
+      </div>
+      <div class="color-info">
+        <h3>Current Color</h3>
+        <div class="info-grid">
+          <div class="info-chip">
+            <div class="lbl">L* (Lightness)</div>
+            <div class="val" id="infoL">65</div>
+          </div>
+          <div class="info-chip">
+            <div class="lbl">a* (Green-Red)</div>
+            <div class="val" id="infoA">+30</div>
+          </div>
+          <div class="info-chip">
+            <div class="lbl">b* (Blue-Yellow)</div>
+            <div class="val" id="infoB">+20</div>
+          </div>
+          <div class="info-chip">
+            <div class="lbl">Hue Angle (h°)</div>
+            <div class="val" id="infoHue">—</div>
+          </div>
+        </div>
+        <div class="color-desc" id="colorDesc">
+          Adjust the sliders to explore how L*a*b* values map to visible color.
+        </div>
+      </div>
+    </div>
+
+    <!-- Artwork examples -->
+    <div class="artwork-section">
+      <h3>Sample Artwork Preview</h3>
+      <div class="artwork-grid">
+
+        <div class="artwork-card">
+          <div class="card-title">Die-Cast Car</div>
+          <div class="toy-car">
+            <div class="car-roof" id="carRoof"></div>
+            <div class="car-window"></div>
+            <div class="car-body" id="carBody">
+              <div class="car-stripe"></div>
+            </div>
+            <div class="car-wheel left"></div>
+            <div class="car-wheel right"></div>
+          </div>
+          <div class="artwork-label" id="carLabel">Body color applied from L*a*b*</div>
+        </div>
+
+        <div class="artwork-card">
+          <div class="card-title">Fashion Doll</div>
+          <div class="doll-figure">
+            <div class="doll-hair"></div>
+            <div class="doll-head"></div>
+            <div class="doll-dress-top" id="dollTop"></div>
+            <div class="doll-dress-skirt" id="dollSkirt"></div>
+            <div class="doll-legs">
+              <div class="doll-leg"></div>
+              <div class="doll-leg"></div>
+            </div>
+          </div>
+          <div class="artwork-label" id="dollLabel">Dress color from L*a*b*</div>
+        </div>
+
+        <div class="artwork-card">
+          <div class="card-title">Packaging</div>
+          <div class="package-box">
+            <div class="box-top" id="boxTop"></div>
+            <div class="box-front" id="boxFront">
+              <div class="box-logo">MATTEL</div>
+            </div>
+            <div class="box-side" id="boxSide"></div>
+          </div>
+          <div class="artwork-label" id="boxLabel">Package print color</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Delta E comparison -->
+    <div class="delta-section">
+      <h3>ΔE Comparison from Current Color</h3>
+      <div class="delta-subtitle">How much color shift can the human eye detect? Reference = your current L*a*b* setting.</div>
+      <div class="delta-grid" id="deltaGrid"></div>
+    </div>
+
+    <!-- ΔE Calculator -->
+    <div class="calc-section">
+      <h3>ΔE Calculator — Define Ref vs Test</h3>
+      <div class="calc-subtitle">Enter or grab L*a*b* values for Reference and Test colors, then see the exact ΔE difference and breakdown.</div>
+
+      <div class="calc-layout">
+
+        <!-- REF panel -->
+        <div class="calc-color-panel ref-panel">
+          <div class="calc-panel-header">
+            <span class="calc-panel-tag ref">Reference</span>
+            <button class="calc-grab-btn" onclick="grabSliderToRef()">← Grab from Sliders</button>
+          </div>
+          <div class="calc-swatch" id="calcRefSwatch">
+            <span class="calc-swatch-label" id="calcRefSwatchLbl">Ref</span>
+          </div>
+          <div class="calc-input-row">
+            <div class="calc-input-group">
+              <label>L*</label>
+              <input type="number" id="calcRefL" value="53" min="0" max="100" step="1">
+            </div>
+            <div class="calc-input-group">
+              <label>a*</label>
+              <input type="number" id="calcRefA" value="80" min="-128" max="127" step="1">
+            </div>
+            <div class="calc-input-group">
+              <label>b*</label>
+              <input type="number" id="calcRefB" value="67" min="-128" max="127" step="1">
+            </div>
+          </div>
+          <div class="calc-color-values">
+            <div class="calc-cv"><div class="cv-lbl">RGB</div><div class="cv-val" id="calcRefRGB">—</div></div>
+            <div class="calc-cv"><div class="cv-lbl">HEX</div><div class="cv-val" id="calcRefHEX">—</div></div>
+            <div class="calc-cv"><div class="cv-lbl">CMYK</div><div class="cv-val" id="calcRefCMYK">—</div></div>
+            <div class="calc-cv"><div class="cv-lbl">Chroma</div><div class="cv-val" id="calcRefChroma">—</div></div>
+          </div>
+        </div>
+
+        <!-- Center result -->
+        <div class="calc-result-center">
+          <div class="calc-compare-swatches">
+            <div class="cmp-sw" id="calcCmpRef"><span class="cmp-tag">Ref</span></div>
+            <div class="calc-vs">vs</div>
+            <div class="cmp-sw" id="calcCmpTest"><span class="cmp-tag">Test</span></div>
+          </div>
+          <div class="calc-de-big" id="calcDeValue">0.0</div>
+          <div class="calc-de-label">Delta E (CIE76)</div>
+          <div class="calc-verdict-big" id="calcVerdict">—</div>
+
+          <div class="calc-breakdown">
+            <div class="calc-breakdown-row">
+              <span class="bd-label">ΔL*</span>
+              <div class="bd-bar-track"><div class="bd-bar-fill" id="calcBarL" style="width:0;background:#888"></div></div>
+              <span class="bd-val" id="calcDL">0.0</span>
+            </div>
+            <div class="calc-breakdown-row">
+              <span class="bd-label">Δa*</span>
+              <div class="bd-bar-track"><div class="bd-bar-fill" id="calcBarA" style="width:0;background:#ff6b8a"></div></div>
+              <span class="bd-val" id="calcDA">0.0</span>
+            </div>
+            <div class="calc-breakdown-row">
+              <span class="bd-label">Δb*</span>
+              <div class="bd-bar-track"><div class="bd-bar-fill" id="calcBarB" style="width:0;background:#ffc857"></div></div>
+              <span class="bd-val" id="calcDB">0.0</span>
+            </div>
+          </div>
+
+          <div class="calc-preset-scenarios">
+            <div class="cps-title">Try These Scenarios</div>
+            <div class="calc-scenario-btns">
+              <button class="calc-scenario-btn" onclick="calcScenario(53,80,67, 54,78,65)">Mattel Red ΔE≈3</button>
+              <button class="calc-scenario-btn" onclick="calcScenario(53,80,67, 53,80,67)">Perfect Match</button>
+              <button class="calc-scenario-btn" onclick="calcScenario(97,-22,94, 95,-20,90)">Yellow Shift</button>
+              <button class="calc-scenario-btn" onclick="calcScenario(75,0,0, 73,2,1)">Gray Drift</button>
+              <button class="calc-scenario-btn" onclick="calcScenario(53,80,67, 60,65,50)">Big Mismatch</button>
+              <button class="calc-scenario-btn" onclick="calcScenario(45,10,-55, 45,12,-53)">Blue ΔE≈3</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TEST panel -->
+        <div class="calc-color-panel test-panel">
+          <div class="calc-panel-header">
+            <span class="calc-panel-tag test">Test</span>
+            <button class="calc-grab-btn" onclick="grabSliderToTest()">← Grab from Sliders</button>
+          </div>
+          <div class="calc-swatch" id="calcTestSwatch">
+            <span class="calc-swatch-label" id="calcTestSwatchLbl">Test</span>
+          </div>
+          <div class="calc-input-row">
+            <div class="calc-input-group">
+              <label>L*</label>
+              <input type="number" id="calcTestL" value="54" min="0" max="100" step="1">
+            </div>
+            <div class="calc-input-group">
+              <label>a*</label>
+              <input type="number" id="calcTestA" value="78" min="-128" max="127" step="1">
+            </div>
+            <div class="calc-input-group">
+              <label>b*</label>
+              <input type="number" id="calcTestB" value="65" min="-128" max="127" step="1">
+            </div>
+          </div>
+          <div class="calc-color-values">
+            <div class="calc-cv"><div class="cv-lbl">RGB</div><div class="cv-val" id="calcTestRGB">—</div></div>
+            <div class="calc-cv"><div class="cv-lbl">HEX</div><div class="cv-val" id="calcTestHEX">—</div></div>
+            <div class="calc-cv"><div class="cv-lbl">CMYK</div><div class="cv-val" id="calcTestCMYK">—</div></div>
+            <div class="calc-cv"><div class="cv-lbl">Chroma</div><div class="cv-val" id="calcTestChroma">—</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>CIE L*a*b* Color Explorer — Global Engineering, Mattel Inc. — DIJ Color Calibration Workshop 2026</footer>
+
+<script>
+// ============================================================
+// Lab → XYZ → sRGB conversion
+// ============================================================
+function labToXyz(L, a, b) {
+  const fy = (L + 16) / 116;
+  const fx = a / 500 + fy;
+  const fz = fy - b / 200;
+  const delta = 6 / 29;
+  const finv = t => t > delta ? t * t * t : 3 * delta * delta * (t - 4 / 29);
+  return [0.95047 * finv(fx), 1.0 * finv(fy), 1.08883 * finv(fz)];
+}
+
+function xyzToRgb(X, Y, Z) {
+  let r =  3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z;
+  let g = -0.9692660 * X + 1.8760108 * Y + 0.0415560 * Z;
+  let b =  0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z;
+  const gamma = u => u <= 0.0031308 ? 12.92 * u : 1.055 * Math.pow(u, 1/2.4) - 0.055;
+  return [
+    Math.round(Math.min(255, Math.max(0, gamma(Math.max(0, r)) * 255))),
+    Math.round(Math.min(255, Math.max(0, gamma(Math.max(0, g)) * 255))),
+    Math.round(Math.min(255, Math.max(0, gamma(Math.max(0, b)) * 255)))
+  ];
+}
+
+function labToRgb(L, a, b) {
+  const [X, Y, Z] = labToXyz(L, a, b);
+  return xyzToRgb(X, Y, Z);
+}
+
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(c => c.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+function rgbToCmyk(r, g, b) {
+  const r1 = r / 255, g1 = g / 255, b1 = b / 255;
+  const k = 1 - Math.max(r1, g1, b1);
+  if (k >= 1) return [0, 0, 0, 100];
+  const c = Math.round(((1 - r1 - k) / (1 - k)) * 100);
+  const m = Math.round(((1 - g1 - k) / (1 - k)) * 100);
+  const y = Math.round(((1 - b1 - k) / (1 - k)) * 100);
+  return [c, m, y, Math.round(k * 100)];
+}
+
+function deltaE(L1, a1, b1, L2, a2, b2) {
+  return Math.sqrt((L1-L2)**2 + (a1-a2)**2 + (b1-b2)**2);
+}
+
+function luminance(r, g, b) {
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+function describeColor(L, a, b) {
+  let parts = [];
+  if (L < 25) parts.push('Very dark');
+  else if (L < 45) parts.push('Dark');
+  else if (L < 65) parts.push('Medium');
+  else if (L < 85) parts.push('Light');
+  else parts.push('Very light');
+
+  const C = Math.sqrt(a*a + b*b);
+  if (C < 10) { parts.push('neutral/achromatic'); }
+  else {
+    const hue = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+    if (hue < 30) parts.push('red');
+    else if (hue < 60) parts.push('orange-ish');
+    else if (hue < 90) parts.push('yellow');
+    else if (hue < 150) parts.push('green');
+    else if (hue < 210) parts.push('cyan/teal');
+    else if (hue < 270) parts.push('blue');
+    else if (hue < 330) parts.push('purple/magenta');
+    else parts.push('red');
+
+    if (C > 60) parts.push('(vivid)');
+    else if (C > 30) parts.push('(moderate saturation)');
+    else parts.push('(muted)');
+  }
+  return parts.join(' ');
+}
+
+// ============================================================
+// Darken / lighten helper for artwork shading
+// ============================================================
+function adjustLab(L, a, b, dL) {
+  return labToRgb(Math.max(0, Math.min(100, L + dL)), a, b);
+}
+
+// ============================================================
+// Delta E comparison cards
+// ============================================================
+const deltaLevels = [
+  { de: 0.5, label: 'ΔE 0.5', verdict: 'Imperceptible', cls: 'pass' },
+  { de: 2.0, label: 'ΔE 2.0', verdict: 'Acceptable', cls: 'pass' },
+  { de: 5.0, label: 'ΔE 5.0', verdict: 'Noticeable', cls: 'warn' },
+  { de: 10,  label: 'ΔE 10',  verdict: 'Mismatch', cls: 'fail' },
+  { de: 25,  label: 'ΔE 25',  verdict: 'Wrong Color', cls: 'fail' },
+];
+
+function buildDeltaCards() {
+  const grid = document.getElementById('deltaGrid');
+  grid.innerHTML = '';
+  deltaLevels.forEach((item, i) => {
+    grid.innerHTML += `
+      <div class="delta-card">
+        <div class="de-value" style="color:${item.cls==='pass'?'#66bb6a':item.cls==='warn'?'#ffa726':'#ef5350'}">${item.label}</div>
+        <div class="delta-swatches">
+          <div class="sw" id="deRef${i}"></div>
+          <div class="sw" id="deTest${i}"></div>
+        </div>
+        <div style="font-size:9px;color:#666;margin-bottom:6px">
+          <span id="deRefLbl${i}">Ref</span> vs <span id="deTestLbl${i}">Test</span>
+        </div>
+        <span class="verdict ${item.cls}">${item.verdict}</span>
+      </div>`;
+  });
+}
+buildDeltaCards();
+
+// ============================================================
+// Main update
+// ============================================================
+function update() {
+  const L = +document.getElementById('sliderL').value;
+  const a = +document.getElementById('sliderA').value;
+  const b = +document.getElementById('sliderB').value;
+
+  // Display values
+  document.getElementById('valL').textContent = L;
+  document.getElementById('valA').textContent = (a >= 0 ? '+' : '') + a;
+  document.getElementById('valB').textContent = (b >= 0 ? '+' : '') + b;
+  document.getElementById('infoL').textContent = L;
+  document.getElementById('infoA').textContent = (a >= 0 ? '+' : '') + a;
+  document.getElementById('infoB').textContent = (b >= 0 ? '+' : '') + b;
+
+  const [r, g, bl] = labToRgb(L, a, b);
+  const hex = rgbToHex(r, g, bl);
+  const [c, m, y, k] = rgbToCmyk(r, g, bl);
+  const chroma = Math.sqrt(a*a + b*b).toFixed(1);
+  const hue = ((Math.atan2(b, a) * 180 / Math.PI) + 360) % 360;
+
+  // Computed
+  document.getElementById('compRGB').textContent = `${r}, ${g}, ${bl}`;
+  document.getElementById('compHEX').textContent = hex;
+  document.getElementById('compCMYK').textContent = `${c}/${m}/${y}/${k}`;
+  document.getElementById('compChroma').textContent = chroma;
+  document.getElementById('infoHue').textContent = hue.toFixed(1) + '°';
+
+  // Color description
+  document.getElementById('colorDesc').textContent = describeColor(L, a, b);
+
+  // Main swatch
+  const swatch = document.getElementById('swatchMain');
+  swatch.style.backgroundColor = hex;
+  const textEl = document.getElementById('swatchText');
+  textEl.style.color = luminance(r, g, bl) > 140 ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.25)';
+
+  // Artwork: car
+  document.getElementById('carBody').style.backgroundColor = hex;
+  document.getElementById('carRoof').style.backgroundColor = hex;
+  document.getElementById('carLabel').textContent = `L*=${L} a*=${a>=0?'+':''}${a} b*=${b>=0?'+':''}${b}`;
+
+  // Artwork: doll
+  document.getElementById('dollTop').style.backgroundColor = hex;
+  document.getElementById('dollSkirt').style.borderTopColor = hex;
+  document.getElementById('dollLabel').textContent = `L*=${L} a*=${a>=0?'+':''}${a} b*=${b>=0?'+':''}${b}`;
+
+  // Artwork: box
+  document.getElementById('boxFront').style.backgroundColor = hex;
+  const darker = adjustLab(L, a, b, -12);
+  const darkest = adjustLab(L, a, b, -20);
+  document.getElementById('boxTop').style.backgroundColor = rgbToHex(...darker);
+  document.getElementById('boxSide').style.backgroundColor = rgbToHex(...darkest);
+  document.getElementById('boxLabel').textContent = `L*=${L} a*=${a>=0?'+':''}${a} b*=${b>=0?'+':''}${b}`;
+
+  // Delta E comparisons
+  deltaLevels.forEach((item, i) => {
+    const scale = item.de;
+    // Shift mainly in a* and b* direction for visible hue change
+    const angle = Math.PI / 4;
+    const dA = scale * Math.cos(angle) * 0.7;
+    const dB = scale * Math.sin(angle) * 0.7;
+    const dL = scale * 0.3;
+    const L2 = Math.max(0, Math.min(100, L + dL));
+    const a2 = Math.max(-128, Math.min(127, a + dA));
+    const b2 = Math.max(-128, Math.min(127, b + dB));
+    const [rr, rg, rb] = labToRgb(L, a, b);
+    const [tr, tg, tb] = labToRgb(L2, a2, b2);
+
+    document.getElementById(`deRef${i}`).style.backgroundColor = rgbToHex(rr, rg, rb);
+    document.getElementById(`deTest${i}`).style.backgroundColor = rgbToHex(tr, tg, tb);
+    document.getElementById(`deRefLbl${i}`).textContent = 'Ref';
+    document.getElementById(`deTestLbl${i}`).textContent = 'Test';
+  });
+}
+
+function setLab(L, a, b) {
+  document.getElementById('sliderL').value = L;
+  document.getElementById('sliderA').value = a;
+  document.getElementById('sliderB').value = b;
+  update();
+}
+
+document.getElementById('sliderL').addEventListener('input', update);
+document.getElementById('sliderA').addEventListener('input', update);
+document.getElementById('sliderB').addEventListener('input', update);
+
+// ============================================================
+// ΔE Calculator
+// ============================================================
+function updateCalcPanel(prefix, L, a, b) {
+  const [r, g, bl] = labToRgb(L, a, b);
+  const hex = rgbToHex(r, g, bl);
+  const [c, m, y, k] = rgbToCmyk(r, g, bl);
+  const chroma = Math.sqrt(a*a + b*b).toFixed(1);
+
+  document.getElementById(`calc${prefix}Swatch`).style.backgroundColor = hex;
+  const lbl = document.getElementById(`calc${prefix}SwatchLbl`);
+  lbl.style.color = luminance(r, g, bl) > 140 ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.5)';
+
+  document.getElementById(`calc${prefix}RGB`).textContent = `${r},${g},${bl}`;
+  document.getElementById(`calc${prefix}HEX`).textContent = hex;
+  document.getElementById(`calc${prefix}CMYK`).textContent = `${c}/${m}/${y}/${k}`;
+  document.getElementById(`calc${prefix}Chroma`).textContent = chroma;
+
+  return { r, g, bl, hex };
+}
+
+function getCalcVerdict(de) {
+  if (de <= 1.0) return { text: 'Imperceptible', cls: 'pass', color: '#66bb6a' };
+  if (de <= 2.0) return { text: 'Acceptable', cls: 'pass', color: '#66bb6a' };
+  if (de <= 3.5) return { text: 'Noticeable', cls: 'warn', color: '#ffa726' };
+  if (de <= 5.0) return { text: 'Significant', cls: 'warn', color: '#ffa726' };
+  return { text: 'Mismatch', cls: 'fail', color: '#ef5350' };
+}
+
+function updateCalc() {
+  const rL = +document.getElementById('calcRefL').value;
+  const rA = +document.getElementById('calcRefA').value;
+  const rB = +document.getElementById('calcRefB').value;
+  const tL = +document.getElementById('calcTestL').value;
+  const tA = +document.getElementById('calcTestA').value;
+  const tB = +document.getElementById('calcTestB').value;
+
+  const refInfo = updateCalcPanel('Ref', rL, rA, rB);
+  const testInfo = updateCalcPanel('Test', tL, tA, tB);
+
+  // Side-by-side mini swatches
+  document.getElementById('calcCmpRef').style.backgroundColor = refInfo.hex;
+  document.getElementById('calcCmpTest').style.backgroundColor = testInfo.hex;
+
+  // ΔE
+  const de = deltaE(rL, rA, rB, tL, tA, tB);
+  const dL = Math.abs(rL - tL);
+  const dA = Math.abs(rA - tA);
+  const dB = Math.abs(rB - tB);
+
+  document.getElementById('calcDeValue').textContent = de.toFixed(2);
+  const verdict = getCalcVerdict(de);
+  document.getElementById('calcDeValue').style.color = verdict.color;
+
+  const verdictEl = document.getElementById('calcVerdict');
+  verdictEl.textContent = verdict.text;
+  verdictEl.className = 'calc-verdict-big verdict ' + verdict.cls;
+
+  // Breakdown bars — scale to max component for relative sizing
+  const maxD = Math.max(dL, dA, dB, 1);
+  document.getElementById('calcBarL').style.width = (dL / maxD * 100) + '%';
+  document.getElementById('calcBarA').style.width = (dA / maxD * 100) + '%';
+  document.getElementById('calcBarB').style.width = (dB / maxD * 100) + '%';
+
+  // Color the bars by severity
+  const barColor = d => d < 2 ? '#66bb6a' : d < 5 ? '#ffa726' : '#ef5350';
+  document.getElementById('calcBarL').style.backgroundColor = barColor(dL);
+  document.getElementById('calcBarA').style.backgroundColor = barColor(dA);
+  document.getElementById('calcBarB').style.backgroundColor = barColor(dB);
+
+  document.getElementById('calcDL').textContent = (rL - tL >= 0 ? '+' : '') + (rL - tL).toFixed(1);
+  document.getElementById('calcDA').textContent = (rA - tA >= 0 ? '+' : '') + (rA - tA).toFixed(1);
+  document.getElementById('calcDB').textContent = (rB - tB >= 0 ? '+' : '') + (rB - tB).toFixed(1);
+}
+
+function grabSliderToRef() {
+  document.getElementById('calcRefL').value = document.getElementById('sliderL').value;
+  document.getElementById('calcRefA').value = document.getElementById('sliderA').value;
+  document.getElementById('calcRefB').value = document.getElementById('sliderB').value;
+  updateCalc();
+}
+
+function grabSliderToTest() {
+  document.getElementById('calcTestL').value = document.getElementById('sliderL').value;
+  document.getElementById('calcTestA').value = document.getElementById('sliderA').value;
+  document.getElementById('calcTestB').value = document.getElementById('sliderB').value;
+  updateCalc();
+}
+
+function calcScenario(rL, rA, rB, tL, tA, tB) {
+  document.getElementById('calcRefL').value = rL;
+  document.getElementById('calcRefA').value = rA;
+  document.getElementById('calcRefB').value = rB;
+  document.getElementById('calcTestL').value = tL;
+  document.getElementById('calcTestA').value = tA;
+  document.getElementById('calcTestB').value = tB;
+  updateCalc();
+}
+
+// Bind calc inputs
+['calcRefL','calcRefA','calcRefB','calcTestL','calcTestA','calcTestB'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateCalc);
+});
+
+update();
+updateCalc();
+</script>
+</body>
+</html>
